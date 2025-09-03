@@ -1,50 +1,42 @@
-# Welcome to your Expo app 👋
+# Pictionary Demo (Expo + Supabase)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Family-friendly Pictionary demo using Expo Router, Zustand, React Query, Supabase Realtime, Sonner Native (toasts), and Phosphor Icons. UI is in English; soft pastel theme.
 
-## Get started
+## Setup
 
 1. Install dependencies
 
-   ```bash
    npm install
-   ```
 
-2. Start the app
+2. Set Supabase env (Expo 53+ supports `EXPO_PUBLIC_*`):
 
-   ```bash
-   npx expo start
-   ```
+   - Quick copy `.env.example` to `.env`:
 
-In the output, you'll find options to open the app in a
+     [ -f .env ] || cp .env.example .env
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   - Then fill `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+3. Supabase schema: run `supabase/setup.sql` in the SQL editor. (Not needed, already provided in the Supabase project)
 
-## Get a fresh project
+4. Run the app
 
-When you're ready, run:
+   npm run start
+   - iOS simulator/device: `npm run ios`
+   - Android emulator/device: `npm run android`
 
-```bash
-npm run reset-project
-```
+## Realtime
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+- Rooms list persists in Postgres (`rooms`).
+- Drawing strokes and guesses use Supabase Realtime channels (broadcast) on `room:<room_id>`; no DB writes for strokes/guesses.
+- Clear Canvas: host triggers a `clear` broadcast that resets everyone’s canvas.
 
-## Learn more
+## Room cleanup (optional)
 
-To learn more about developing your project with Expo, look at the following resources:
+- Presence table: `room_members` tracks a lightweight heartbeat per client.
+- SQL function `public.cleanup_empty_rooms(max_inactive_minutes)` removes rooms with no members after the threshold.
+- You can schedule it every 5 minutes via `pg_cron` (see commented line in `supabase/setup.sql`).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Notes
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Canvas uses `react-native-svg` for Expo Go compatibility.
+- No Auth by design; users set a nickname.

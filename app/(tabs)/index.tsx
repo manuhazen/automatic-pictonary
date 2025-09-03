@@ -1,75 +1,110 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { Button as PButton } from "@/components/ui/Button";
+import { ensureSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useUserStore } from "@/store/useUserStore";
+import { useRouter } from "expo-router";
+import { PaintBrush } from "phosphor-react-native";
+import React, { useState } from "react";
+import { StyleSheet, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { toast } from "sonner-native";
 
 export default function HomeScreen() {
+  const router = useRouter();
+  const { nickname, setNickname, setRole, setRoom, setWord } = useUserStore();
+  const [roomName, setRoomName] = useState("");
+  const words = [
+    "Sunflower",
+    "Rocket",
+    "Guitar",
+    "Pizza",
+    "Elephant",
+    "Rainbow",
+    "Mountain",
+    "Robot",
+  ];
+
+  const createRoom = async () => {
+    try {
+      if (!nickname.trim()) {
+        toast.error("Please enter a nickname");
+        return;
+      }
+      ensureSupabaseConfigured();
+      const name =
+        roomName.trim() || `Room ${Math.floor(Math.random() * 1000)}`;
+      const { data, error } = await supabase
+        .from("rooms")
+        .insert({ name })
+        .select()
+        .single();
+      if (error) throw error;
+      setRole("host");
+      setRoom(data.id);
+      const word = words[Math.floor(Math.random() * words.length)];
+      setWord(word);
+      toast.success("Room created");
+      router.push(`/room/${data.id}`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to create room");
+    }
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
+    <SafeAreaView style={{ flex: 1 }}>
+      <ThemedView style={styles.container}>
+        <View style={styles.hero}>
+          <PaintBrush size={40} color="#8ecae6" weight="fill" />
+          <ThemedText type="title">Pictionary</ThemedText>
+        </View>
+        <View style={styles.card}>
+          <ThemedText type="subtitle">Your Nickname</ThemedText>
+          <TextInput
+            placeholder="Enter a nickname"
+            value={nickname}
+            onChangeText={setNickname}
+            style={styles.input}
+            autoCapitalize="words"
+          />
+        </View>
+        <View style={styles.card}>
+          <ThemedText type="subtitle">Create a Room</ThemedText>
+          <TextInput
+            placeholder="Optional: Room name"
+            value={roomName}
+            onChangeText={setRoomName}
+            style={styles.input}
+          />
+          <PButton
+            title="Create & Draw"
+            onPress={createRoom}
+            disabled={!nickname.trim()}
+          />
+        </View>
+        <View style={styles.card}>
+          <ThemedText>Or join from Rooms tab</ThemedText>
+          <PButton
+            title="Browse Rooms"
+            variant="outline"
+            onPress={() => router.push("/(tabs)/explore")}
+          />
+        </View>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  container: { flex: 1, padding: 16, gap: 16 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 8 },
+  card: { gap: 8 },
+  input: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
 });
